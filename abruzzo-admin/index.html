@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://api.github.com; img-src 'self' data:; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Catalogo · pannello privato</title>
+  <link rel="stylesheet" href="stile.css">
+  <script src="regole.js" defer></script>
+  <script src="github.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="marchio">Catalogo <span>pannello privato</span></div>
+    <nav id="nav" hidden>
+      <a href="#/cruscotto">Cruscotto</a>
+      <a href="#/manifestazioni">Manifestazioni</a>
+      <a href="#/fonti">Fonti</a>
+      <a href="#/localita">Comuni</a>
+      <button id="ricarica" type="button" title="Ricarica i dati da GitHub">Ricarica</button>
+      <button id="esci" type="button">Esci</button>
+    </nav>
+  </header>
+  <div id="avviso" hidden></div>
+  <main id="main"><p class="caricamento">Avvio…</p></main>
+  <datalist id="elenco-localita"></datalist>
+</body>
+</html>
