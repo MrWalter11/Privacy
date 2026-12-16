@@ -176,6 +176,9 @@
     if (pubblicata && !(m.evidence || []).length) E("una manifestazione pubblicata richiede almeno una fonte");
     if (pubblicata && !m.point && !(localita[m.localityId] || {}).point)
       A("senza coordinate: resterà fuori da ricerca geografica e mappa");
+    if (m.needsCheck !== undefined && typeof m.needsCheck !== "boolean") E("segnalazione 'da verificare' non valida");
+    if (pubblicata && !haFontePrimaria(m.evidence, fonti))
+      A("nessuna fonte primaria: l'app mostrerà l'avviso 'informazioni da verificare'");
 
     const chiavi = [m.title, ...(m.aliases || [])].map(normalizza).filter(Boolean);
     for (const o of altre) {
@@ -218,12 +221,29 @@
       controllaEvidenze(e.evidence, fonti, `${dove}, fonti`, oggi, esito);
       if (e.publicationState === "published" && ["confirmed", "to_confirm"].includes(e.status))
         (anniAttivi[e.year] = anniAttivi[e.year] || []).push(e.id);
+      if (m.needsCheck === true && e.status === "confirmed" && e.publicationState === "published")
+        A(`${dove}: confermata ma la manifestazione è segnalata come da verificare: l'avviso resterà visibile`);
       if (e.publicationState === "published" && !pubblicata)
         A(`${dove}: pubblicata ma la manifestazione non lo è, quindi non comparirà`);
     });
     for (const [anno, l] of Object.entries(anniAttivi))
       if (l.length > 1) A(`${l.length} edizioni attive nel ${anno}: verificare che siano davvero distinte`);
     return esito;
+  }
+
+  function haFontePrimaria(evidenze, fonti) {
+    return (evidenze || []).some((v) => (fonti[v.sourceId] || {}).kind === "primary");
+  }
+
+  /**
+   * Motivo per cui l'app mostrerà l'avviso "informazioni da verificare" sulla scheda (null se nessuno).
+   * Stessa regola dell'app: segnalazione manuale, oppure nessuna fonte primaria sulla scheda
+   * (le edizioni con fonte primaria propria non mostrano l'avviso, le date proiettate sì).
+   */
+  function motivoAvviso(m, fonti) {
+    if (m.needsCheck === true) return "segnalata a mano";
+    if (!haFontePrimaria(m.evidence, fonti)) return "senza fonte primaria";
+    return null;
   }
 
   function validaFonte(f, oggi = oggiLocale()) {
@@ -246,7 +266,7 @@
   const api = {
     PRIORITA, TEMI, TIPOLOGIE, STATI, PRECISIONI, STATI_REDAZIONE, TIPI_FONTE,
     dataIso, iso, piu, numeroGiorno, daNumero, giornoSettimana, pasqua, proiezione, oggiLocale,
-    normalizza, slug, validaManifestazione, validaFonte,
+    normalizza, slug, validaManifestazione, validaFonte, haFontePrimaria, motivoAvviso,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   radice.Regole = api;

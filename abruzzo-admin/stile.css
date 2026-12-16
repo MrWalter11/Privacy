@@ -66,3 +66,5 @@ details.edizione summary { cursor: pointer; padding: 6px 0; }
 .caricamento { color: var(--grigio); }
 .riga input[type="checkbox"] { flex: 0 0 auto; width: 20px; height: 20px; }
 label.riga { justify-content: flex-start; }
+.etichetta.avviso { background: #fdf3e1; color: #8a5a00; }
+.avviso-app { color: #8a5a00; }

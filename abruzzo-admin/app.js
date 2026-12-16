@@ -121,12 +121,14 @@
   function vistaCruscotto() {
     const oggi = R.oggiLocale(), oggiD = R.dataIso(oggi);
     const limite = R.iso(R.piu(oggiD, 90));
-    const daConfermare = [], revisioni = [], problemi = [];
+    const daConfermare = [], revisioni = [], problemi = [], conAvviso = [];
     const tutte = manifDati(), fonti = fontiDati();
     for (const m of tutte) {
       const esito = R.validaManifestazione(m, { fonti, localita: S.localita, altre: tutte, oggi });
       if (esito.errori.length || esito.avvisi.length) problemi.push({ m, esito });
       if (m.editorialStatus !== "published") continue;
+      const mot = R.motivoAvviso(m, fonti);
+      if (mot) conAvviso.push({ m, mot });
       const anniConEdizione = new Set((m.editions || []).map((e) => e.year));
       for (const e of m.editions || []) {
         if (e.status === "to_confirm" && e.startDate && e.startDate >= oggi && e.startDate <= limite)
@@ -155,6 +157,9 @@
       <div class="azioni"><a class="bottone primario" href="#/manifestazione/nuova">+ Nuova manifestazione</a><a class="bottone" href="#/fonte/nuova">+ Nuova fonte</a></div>
       <section class="scheda"><h2>Da confermare nei prossimi 90 giorni</h2>
         ${daConfermare.length ? `<ul class="elenco">${daConfermare.map(riga).join("")}</ul>` : `<p class="nota">Nulla in scadenza.</p>`}</section>
+      <section class="scheda"><h2>Pubblicate con avviso "da verificare" (${conAvviso.length})</h2>
+        <p class="nota">Restano visibili nell'app con l'avviso. Aggiungi una fonte primaria per toglierlo, salvo segnalazione manuale.</p>
+        ${conAvviso.length ? `<ul class="elenco">${conAvviso.map(({ m, mot }) => `<li><a href="#/manifestazione/${encodeURIComponent(m.id)}">${esc(m.title)}</a> · ${esc(nomeLocalita(m.localityId))}<br><span class="nota">${esc(mot)}</span></li>`).join("")}</ul>` : `<p class="nota">Nessuna.</p>`}</section>
       <section class="scheda"><h2>Revisioni scadute</h2>
         ${revisioni.length ? `<ul class="elenco">${revisioni.map(riga).join("")}</ul>` : `<p class="nota">Nessuna.</p>`}</section>
       <section class="scheda"><h2>Record da sistemare</h2>
@@ -168,6 +173,11 @@
       const esito = r.status !== "completed" ? "in corso" : r.conclusion === "success" ? "superato" : "NON superato";
       el.innerHTML = `Ultimo controllo del catalogo: <b>${esc(esito)}</b> (${esc(new Date(r.created_at).toLocaleString("it-IT"))}).`;
     }).catch(() => { const el = $("#ci"); if (el) el.textContent = "Stato del controllo non disponibile."; });
+  }
+
+  function avvisoEtichetta(m) {
+    const mot = R.motivoAvviso(m, fontiDati());
+    return mot ? `<span class="etichetta avviso" title="${esc(mot)}">da verificare</span>` : "";
   }
 
   // ---------------------------------------------------------------- elenco manifestazioni
@@ -189,7 +199,7 @@
         .filter((m) => !q || R.normalizza([m.title, ...(m.aliases || []), nomeLocalita(m.localityId)].join(" ")).includes(q))
         .sort((a, b) => a.title.localeCompare(b.title, "it"));
       $("#lista").innerHTML = righe.length ? righe.map((m) => `<li><a href="#/manifestazione/${encodeURIComponent(m.id)}">${esc(m.title)}</a>
-        <span class="etichetta s-${esc(m.editorialStatus)}">${esc(R.STATI_REDAZIONE[m.editorialStatus])}</span><br>
+        <span class="etichetta s-${esc(m.editorialStatus)}">${esc(R.STATI_REDAZIONE[m.editorialStatus])}</span>${avvisoEtichetta(m)}<br>
         <span class="nota">${esc(nomeLocalita(m.localityId))} · ${esc(R.PRIORITA[m.priority])} · ${esc(R.TIPOLOGIE[m.recurrenceType])} · ${(m.editions || []).length} edizioni</span></li>`).join("")
         : `<li class="nota">Nessuna manifestazione.</li>`;
     };
@@ -354,6 +364,8 @@
           ${campoTesto("typicalVenue", "Luogo abituale", m.typicalVenue)}
           ${campiPunto("", m.point, m.geoPrecision)}
           ${campiEvidenze("", m.evidence)}
+          <label class="riga"><input type="checkbox" name="needsCheck" data-ridisegna${m.needsCheck ? " checked" : ""}> Segnala come "da verificare" (l'app mostra l'avviso anche con fonte primaria)</label>
+          ${(() => { const mot = R.motivoAvviso(m, fontiDati()); return mot ? `<p class="nota avviso-app">L'app mostrerà l'avviso "informazioni da verificare" (${esc(mot)}).</p>` : ""; })()}
           <label>Stato redazionale<select name="editorialStatus">${opzioni(R.STATI_REDAZIONE, m.editorialStatus)}</select></label>
           ${campoData("lastReviewedAt", "Ultima revisione della scheda", m.lastReviewedAt, true)}
           <label>Note interne (non pubblicate)<textarea name="internal.note" rows="2">${esc((m.internal || {}).note)}</textarea></label>
@@ -505,6 +517,7 @@
     if (!c.aliases) c.aliases = [];
     if (!c.themes) c.themes = [];
     if (c.recurrenceType === "occasional") c.recurrenceRule = null;
+    if (c.needsCheck !== true) delete c.needsCheck;
     return c;
   }
 
