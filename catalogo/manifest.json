@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "catalogVersion": 1,
-  "publishedAt": "2026-12-24T16:12:41Z",
-  "file": "catalog-1.json.gz",
-  "size": 5840,
-  "sha256": "63f8341b72ccede589b01a985015eaf6eb0922c7cff3078da5c918ebfa5959ee",
-  "records": 0,
-  "signature": "KfhrjSfpsOcuM1xx2QMMElmh0PrdDO5g9uZZPHkwU/6XYTP8dYVzunkC9EX6v2rAoiA6T93eeVkQgUKHGll7Bw=="
+  "catalogVersion": 2,
+  "publishedAt": "2026-12-24T16:29:51Z",
+  "file": "catalog-2.json.gz",
+  "size": 17468,
+  "sha256": "c2eb048c372b7b574927535438f2f9e013fe7ae86279ff3e85f3fdf015420ebe",
+  "records": 71,
+  "signature": "TfgGaJaJvPowU6QzsU0LNqH29SZxujkxWDxkSzGz9Js85BpjmDsl6+JvCWWW2vxKEVGg4FceYYiaY7viMP07Bg=="
 }
