@@ -166,9 +166,9 @@
         ${problemi.length ? `<ul class="elenco">${problemi.map(({ m, esito }) => `<li><a href="#/manifestazione/${encodeURIComponent(m.id)}">${esc(m.title)}</a>
           ${esito.errori.map((t) => `<br><span class="errore">${esc(t)}</span>`).join("")}${esito.avvisi.map((t) => `<br><span class="nota">${esc(t)}</span>`).join("")}</li>`).join("")}</ul>` : `<p class="nota">Nessun problema rilevato.</p>`}</section>
       <section class="scheda"><h2>Pubblicazione per l'app</h2>
-        <p class="nota">Crea la copia firmata che l'app scarica: solo le ${conta("published")} schede pubblicate, senza note interne. Le bozze restano private.</p>
+        <p class="nota">La copia firmata che l'app scarica si aggiorna da sola circa un minuto dopo ogni salvataggio: solo le ${conta("published")} schede pubblicate, senza note interne. Le bozze restano private. Il pulsante serve solo a ripubblicare a mano.</p>
         <p id="stato-pubblicazione" class="nota">Verifica in corso…</p>
-        <div class="azioni"><button type="button" id="pubblica" class="primario">Pubblica per l'app</button></div></section>
+        <div class="azioni"><button type="button" id="pubblica">Ripubblica ora</button></div></section>
       <section class="scheda"><h2>Controllo su GitHub</h2><p id="ci" class="nota">Verifica in corso…</p></section>`;
     $("#pubblica").addEventListener("click", () => pubblicaCatalogo(conta("published")));
     G.ultimiControlli("pubblica-catalogo.yml").then((r) => {
