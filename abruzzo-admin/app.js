@@ -165,7 +165,19 @@
       <section class="scheda"><h2>Record da sistemare</h2>
         ${problemi.length ? `<ul class="elenco">${problemi.map(({ m, esito }) => `<li><a href="#/manifestazione/${encodeURIComponent(m.id)}">${esc(m.title)}</a>
           ${esito.errori.map((t) => `<br><span class="errore">${esc(t)}</span>`).join("")}${esito.avvisi.map((t) => `<br><span class="nota">${esc(t)}</span>`).join("")}</li>`).join("")}</ul>` : `<p class="nota">Nessun problema rilevato.</p>`}</section>
+      <section class="scheda"><h2>Pubblicazione per l'app</h2>
+        <p class="nota">Crea la copia firmata che l'app scarica: solo le ${conta("published")} schede pubblicate, senza note interne. Le bozze restano private.</p>
+        <p id="stato-pubblicazione" class="nota">Verifica in corso…</p>
+        <div class="azioni"><button type="button" id="pubblica" class="primario">Pubblica per l'app</button></div></section>
       <section class="scheda"><h2>Controllo su GitHub</h2><p id="ci" class="nota">Verifica in corso…</p></section>`;
+    $("#pubblica").addEventListener("click", () => pubblicaCatalogo(conta("published")));
+    G.ultimiControlli("pubblica-catalogo.yml").then((r) => {
+      const el = $("#stato-pubblicazione");
+      if (!el) return;
+      if (!r) { el.textContent = "Nessuna pubblicazione ancora eseguita."; return; }
+      const esito = r.status !== "completed" ? "in corso" : r.conclusion === "success" ? "riuscita" : "NON riuscita (apri GitHub, Actions, \"Pubblica catalogo\")";
+      el.innerHTML = `Ultima pubblicazione: <b>${esc(esito)}</b> (${esc(new Date(r.created_at).toLocaleString("it-IT"))}).`;
+    }).catch(() => { const el = $("#stato-pubblicazione"); if (el) el.textContent = "Stato della pubblicazione non disponibile."; });
     G.ultimiControlli().then((r) => {
       const el = $("#ci");
       if (!el) return;
@@ -178,6 +190,31 @@
   function avvisoEtichetta(m) {
     const mot = R.motivoAvviso(m, fontiDati());
     return mot ? `<span class="etichetta avviso" title="${esc(mot)}">da verificare</span>` : "";
+  }
+
+  const RICHIESTA_PUBBLICAZIONE = "catalog/pubblicazione/richiesta.json";
+
+  async function pubblicaCatalogo(pubblicate) {
+    if (S.modificata) { avviso("Salva prima le modifiche in corso.", "errore"); return; }
+    const testo = pubblicate === 0
+      ? "Nessuna scheda è pubblicata: l'app riceverà un catalogo vuoto. Pubblicare comunque?"
+      : `Pubblicare per l'app ${pubblicate} schede? La pubblicazione richiede circa un minuto.`;
+    if (!confirm(testo)) return;
+    const bottone = $("#pubblica");
+    if (bottone) bottone.disabled = true;
+    try {
+      let sha = null;
+      try { sha = (await G.leggiJson(RICHIESTA_PUBBLICAZIONE)).sha; } catch (_) { sha = null; }
+      await G.scriviJson(RICHIESTA_PUBBLICAZIONE, { richiestaIl: new Date().toISOString(), schedePubblicate: pubblicate }, sha,
+        `Catalogo: richiesta di pubblicazione (${pubblicate} schede)`);
+      avviso("Pubblicazione avviata. Ricarica il cruscotto tra un minuto per vedere l'esito.");
+      const el = $("#stato-pubblicazione");
+      if (el) el.innerHTML = "Ultima pubblicazione: <b>in corso</b>.";
+    } catch (e) {
+      avviso("Pubblicazione non avviata: " + (e.message || e), "errore");
+    } finally {
+      if (bottone) bottone.disabled = false;
+    }
   }
 
   // ---------------------------------------------------------------- elenco manifestazioni

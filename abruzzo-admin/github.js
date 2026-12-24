@@ -84,8 +84,8 @@
     return r.content.sha;
   }
 
-  async function ultimiControlli() {
-    const r = await chiama("GET", `${base}/actions/workflows/test-catalogo.yml/runs?per_page=1&branch=${REPO.branch}`);
+  async function ultimiControlli(workflow = "test-catalogo.yml") {
+    const r = await chiama("GET", `${base}/actions/workflows/${workflow}/runs?per_page=1&branch=${REPO.branch}`);
     return r.workflow_runs[0] || null;
   }
 
