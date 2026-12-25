@@ -36,14 +36,19 @@
         <h1>Pannello del catalogo</h1>
         <p>Accesso riservato. Inserisci il token GitHub personale creato per questo pannello.</p>
         ${messaggio ? `<p class="errore">${esc(messaggio)}</p>` : ""}
-        <label>Token<input id="token" type="password" autocomplete="off" spellcheck="false"></label>
+        <label>Token<input id="token" type="text" class="segreto" name="pannello-token-${Date.now()}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
         <label class="riga"><input id="ricorda" type="checkbox" checked> Ricorda su questo dispositivo</label>
         <button id="entra" class="primario">Entra</button>
         <p class="nota">Il token resta solo in questo browser e serve per leggere e salvare il catalogo su GitHub.</p>
       </section>`;
     $("#entra").onclick = async () => {
-      const t = $("#token").value.trim();
+      const t = $("#token").value.replace(/\s+/g, "");
       if (!t) return;
+      // Diagnosi senza mostrare nulla di quanto incollato: potrebbe essere una password.
+      if (!/^(github_pat_|ghp_)[A-Za-z0-9_]+$/.test(t)) {
+        return schermataAccesso(`Il testo inserito (${t.length} caratteri) non è un token GitHub: deve iniziare con "github_pat_". ` +
+          `Forse hai copiato altro, oppure il browser ha inserito una password salvata.`);
+      }
       G.salvaToken(t, $("#ricorda").checked);
       await avvia();
     };
@@ -56,7 +61,14 @@
       await G.verificaAccesso();
       await caricaTutto();
     } catch (e) {
-      if (e.stato === 401 || e.stato === 403 || e.stato === 404) { G.esci(); return schermataAccesso("Token non valido o senza accesso al repository: " + e.message); }
+      if (e.stato === 401 || e.stato === 403 || e.stato === 404) {
+        const t = G.leggiToken() || "";
+        const dettaglio = e.stato === 401
+          ? `GitHub non riconosce il token (lungo ${t.length} caratteri): è incompleto, scaduto, revocato o sostituito da uno più nuovo.`
+          : "il token è valido ma non vede abruzzo-app: in \"Repository access\" deve esserci abruzzo-app, con Contents in lettura e scrittura.";
+        G.esci();
+        return schermataAccesso("Accesso non riuscito: " + dettaglio + " (" + e.message + ")");
+      }
       main().innerHTML = `<section class="scheda"><p class="errore">Impossibile caricare il catalogo: ${esc(e.message)}</p><button id="riprova">Riprova</button></section>`;
       $("#riprova").onclick = () => location.reload();
       return;
